@@ -41,7 +41,7 @@ EXAMPLE_EXCEL_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR9HD7CB0y0
 EXAMPLE_GFORM_URL = "https://forms.gle/Kou25WygvSRFvnz86"
 
 TEAM_NAME = "Mainan Data"
-SUPERVISOR = {"nama": "Dr. Muh. Asriadi, M.Pd", "peran": "Dosen Pengampu", "foto": "pa adi.png"}
+SUPERVISOR = {"nama": "Dr. Muh. Asriadi AM, S.Pd., M.Pd.", "peran": "Dosen Pengampu", "foto": "pa adi.png"}
 # Foto anggota: taruh file di folder assets/team/ lalu isi nama berkasnya di "foto". Nama dan NIM di bawah masih contoh.
 TEAM = [
     {"nama": "Najwa Salsabila Putri", "nim": "2402755", "foto": "najwa.png"},
