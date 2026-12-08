@@ -10,11 +10,15 @@ INK, GREY, SOFT = "#0B0B0C", "#9CA3AF", "#D5D6DB"
 TEAL = INK  # nama lama, dipertahankan agar kode lain tetap jalan
 PALETTE = [INK, "#8A8A93", "#C4C5CC", "#4B5563", "#B0B3BA"]
 _FONT = dict(family="Poppins, Segoe UI, sans-serif", color="#0B0B0C", size=12)
-_LAYOUT = dict(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", margin=dict(l=0, r=20, t=10, b=0), font=_FONT)
+_LAYOUT = dict(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", font=_FONT)
 
 
-def _show(fig, height):
-    fig.update_layout(height=height, **_LAYOUT)
+def _show(fig, height, top=None):
+    if top is None:
+        has_top_legend = fig.layout.legend.orientation == "h"
+        has_top_annot = any(a.yanchor == "bottom" or (a.y is not None and a.y >= 1) for a in (fig.layout.annotations or ()))
+        top = 44 if (has_top_legend or has_top_annot) else 28
+    fig.update_layout(height=height, margin=dict(l=0, r=20, t=top, b=0), **_LAYOUT)
     fig.update_xaxes(gridcolor="#EEEEF1", linecolor="#E6E6EA", zeroline=False)
     fig.update_yaxes(gridcolor="#EEEEF1", linecolor="#E6E6EA", zeroline=False)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
@@ -95,20 +99,20 @@ def tornado(labels, values, title="Tambahan donor"):
 
 def stacked_bars(df, x, cols, colors, title=""):
     fig = go.Figure([go.Bar(name=c, x=df[x], y=df[c], marker_color=colors[c]) for c in cols])
-    fig.update_layout(barmode="stack", yaxis=dict(title=title), legend=dict(orientation="h", y=1.12))
+    fig.update_layout(barmode="stack", yaxis=dict(title=title), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
     _show(fig, 320)
 
 
 def lines(x, series: dict, ytitle="Nilai (1-5)", yrange=(1, 5)):
     fig = go.Figure([go.Scatter(x=list(x), y=list(v), mode="lines+markers", name=k, line=dict(shape="spline", smoothing=.8, color=PALETTE[i % len(PALETTE)], width=3),
                                 marker=dict(size=8, color=PALETTE[i % len(PALETTE)])) for i, (k, v) in enumerate(series.items())])
-    fig.update_layout(yaxis=dict(title=ytitle, range=list(yrange)), legend=dict(orientation="h", y=1.15))
+    fig.update_layout(yaxis=dict(title=ytitle, range=list(yrange)), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
     _show(fig, 340)
 
 
 def bars(x, y, ytitle="", color=TEAL, fmt=None, highlight=None):
     cols = [(color if highlight is None or xi == highlight else SOFT) for xi in x]
-    fig = go.Figure(go.Bar(x=list(x), y=list(y), marker_color=cols,
+    fig = go.Figure(go.Bar(x=list(x), y=list(y), marker_color=cols, cliponaxis=False,
                            text=[fmt(v) for v in y] if fmt else None, textposition="outside" if fmt else "none"))
     fig.update_layout(yaxis=dict(title=ytitle))
     _show(fig, 300)
@@ -121,9 +125,10 @@ def pfmt(p: float) -> str:
 def spark(x, y, ytitle="Nilai (1-5)", yrange=(1, 5), fmt=lambda v: f"{v:.1f}"):
     """Garis halus dengan label nilai di tiap titik, seperti grafik statistik di beranda."""
     fig = go.Figure(go.Scatter(x=list(x), y=list(y), mode="lines+markers+text", text=[fmt(v) for v in y], textposition="top center",
-                               line=dict(shape="spline", smoothing=1, color=INK, width=3), marker=dict(size=10, color=INK),
+                               cliponaxis=False, line=dict(shape="spline", smoothing=1, color=INK, width=3), marker=dict(size=10, color=INK),
                                textfont=dict(size=12, color=INK)))
-    fig.update_layout(yaxis=dict(title=ytitle, range=list(yrange)), showlegend=False)
+    headroom = (yrange[1] - yrange[0]) * 0.1
+    fig.update_layout(yaxis=dict(title=ytitle, range=[yrange[0], yrange[1] + headroom]), showlegend=False)
     _show(fig, 280)
 
 
@@ -178,7 +183,7 @@ def reliability(t, alpha_all):
                          text=[f"{v:.2f}" for v in r], textposition="outside", cliponaxis=False), 1, 1)
     fig.add_vline(x=.3, line_dash="dash", line_color="#6B7280", row=1, col=1)
     fig.add_trace(go.Scatter(x=a, y=names, mode="markers+text", text=[f"{v:.2f}" for v in a], textposition="top center",
-                             marker=dict(size=11, color=[("#DC2626" if v > alpha_all else INK) for v in a])), 1, 2)
+                             cliponaxis=False, marker=dict(size=11, color=[("#DC2626" if v > alpha_all else INK) for v in a])), 1, 2)
     fig.add_vline(x=alpha_all, line_dash="dash", line_color="#6B7280", row=1, col=2)
     lo = min(float(a.min()), alpha_all) - .02
     fig.update_xaxes(range=[0, max(1.0, float(r.max()) * 1.25)], row=1, col=1)
@@ -210,7 +215,7 @@ def beta_density(rows, ref=None):
     for i, (name, a, b) in enumerate(rows):
         fig.add_trace(go.Scatter(x=x, y=beta.pdf(x, a, b), mode="lines", name=str(name), line=dict(color=PALETTE[i % len(PALETTE)], width=3)))
     fig.update_layout(xaxis=dict(title="Proporsi donor berniat kembali", tickformat=".0%"), yaxis=dict(title="Kepadatan posterior"),
-                      legend=dict(orientation="h", y=1.15))
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
     _show(fig, 320)
 
 
@@ -224,7 +229,7 @@ def roc(y, score, auc=None):
     fig = go.Figure([go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dash", color=GREY), name="Tebakan acak"),
                      go.Scatter(x=fpr, y=tpr, mode="lines+markers", line=dict(color=INK, width=3), marker=dict(size=7), name=f"Niat (AUC {auc:.2f})" if auc else "Niat")])
     fig.update_layout(xaxis=dict(title="Positif palsu (1 - spesifisitas)", range=[0, 1]), yaxis=dict(title="Sensitivitas", range=[0, 1.02]),
-                      legend=dict(orientation="h", y=1.12))
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
     _show(fig, 320)
 
 
@@ -236,10 +241,10 @@ def ecdf(values, marks=(60, 90, 120), xtitle="Hari sampai kembali"):
     for m in marks:
         share = float((v <= m).mean())
         fig.add_trace(go.Scatter(x=[m], y=[share], mode="markers+text", text=[f"{share:.0%}"], textposition="top left",
-                                 marker=dict(size=10, color=INK), showlegend=False))
+                                 cliponaxis=False, marker=dict(size=10, color=INK), showlegend=False))
         fig.add_vline(x=m, line_dash="dot", line_color=GREY)
     fig.add_hline(y=.5, line_dash="dot", line_color=GREY, annotation_text="median", annotation_position="bottom right")
-    fig.update_layout(xaxis=dict(title=xtitle), yaxis=dict(title="% sudah kembali", tickformat=".0%", range=[0, 1.05]), showlegend=False)
+    fig.update_layout(xaxis=dict(title=xtitle), yaxis=dict(title="% sudah kembali", tickformat=".0%", range=[0, 1.12]), showlegend=False)
     _show(fig, 300)
 
 
@@ -251,7 +256,7 @@ def dumbbell(labels, a, b, name_a, name_b, xrange=(1, 5)):
         fig.add_trace(go.Scatter(x=[x0, x1], y=[l, l], mode="lines", line=dict(color=SOFT, width=4), showlegend=False, hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=list(a), y=labels, mode="markers", name=name_a, marker=dict(size=12, color="#FFFFFF", line=dict(color=INK, width=2.5))))
     fig.add_trace(go.Scatter(x=list(b), y=labels, mode="markers", name=name_b, marker=dict(size=12, color=INK)))
-    fig.update_layout(xaxis=dict(title="Rerata (1-5)", range=list(xrange)), yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=1.1))
+    fig.update_layout(xaxis=dict(title="Rerata (1-5)", range=list(xrange)), yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
     _show(fig, 110 + 36 * len(labels))
 
 
@@ -271,7 +276,7 @@ def wait_curve(loket, wait, target, current):
     loket, wait = list(loket), np.asarray(wait, float)
     stable = ~np.isnan(wait)
     fig = go.Figure(go.Scatter(x=np.asarray(loket)[stable], y=wait[stable], mode="lines+markers+text", text=[f"{v:.1f}" for v in wait[stable]],
-                               textposition="top right", line=dict(color=INK, width=3), marker=dict(size=9, color=INK)))
+                               textposition="top right", cliponaxis=False, line=dict(color=INK, width=3), marker=dict(size=9, color=INK)))
     fig.add_hline(y=target, line_dash="dash", line_color="#6B7280", annotation_text=f"target {target:.0f} menit", annotation_position="top right")
     if current in loket and stable[loket.index(current)]:
         fig.add_vline(x=current, line_dash="dot", line_color=GREY, annotation_text="sekarang", annotation_position="top")
