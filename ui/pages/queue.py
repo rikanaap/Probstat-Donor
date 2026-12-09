@@ -39,7 +39,7 @@ def render():
         l, m = st.columns(2)
         pick = l.selectbox("Beban yang dihitung", list(opts))
         lam = opts[pick] if opts[pick] is not None else m.number_input("Donor per jam", 1.0, 1000.0, float(round(a["lam_peak"])), 1.0)
-        m.metric("λ dipakai", f"{lam:.1f} donor/jam") if opts[pick] is not None else None
+        m.metric("Estimasi kedatangan pendonor", f"{lam:.0f} donor/jam") if opts[pick] is not None else None
         x, y, z = st.columns(3)
         service = x.number_input("Menit layanan per donor di satu loket", 1.0, 120.0, 15.0, 1.0, help="Rata-rata waktu satu donor dilayani, misalnya pemeriksaan awal.")
         servers = y.number_input("Jumlah loket sekarang", 1, 40, max(2, int(lam * service / 60) + 1))
